@@ -32,8 +32,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check Obsidian vault config
+        id: vault-config
+        env:
+          VAULT_REPO: ${{ vars.OBSIDIAN_VAULT_REPO }}
+          VAULT_TOKEN: ${{ secrets.OBSIDIAN_VAULT_TOKEN }}
+        run: |
+          if [ -n "$VAULT_REPO" ] && [ -n "$VAULT_TOKEN" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Checkout private Obsidian vault
-        if: ${{ vars.OBSIDIAN_VAULT_REPO != '' && secrets.OBSIDIAN_VAULT_TOKEN != '' }}
+        if: steps.vault-config.outputs.configured == 'true'
         uses: actions/checkout@v4
         with:
           repository: ${{ vars.OBSIDIAN_VAULT_REPO }}
@@ -42,14 +54,14 @@ jobs:
           fetch-depth: 1
 
       - name: Sync Obsidian notes (from private vault)
-        if: ${{ vars.OBSIDIAN_VAULT_REPO != '' && secrets.OBSIDIAN_VAULT_TOKEN != '' }}
+        if: steps.vault-config.outputs.configured == 'true'
         env:
           OBSIDIAN_VAULT_DIR: ${{ runner.temp }}/obsidian-vault
           PUBLISH_TAG: ${{ vars.PUBLISH_TAG || 'devblog' }}
         run: node scripts/sync-obsidian.mjs --strict
 
       - name: Sync empty blog index (vault secret not configured yet)
-        if: ${{ vars.OBSIDIAN_VAULT_REPO == '' || secrets.OBSIDIAN_VAULT_TOKEN == '' }}
+        if: steps.vault-config.outputs.configured != 'true'
         run: |
           echo "::warning::OBSIDIAN_VAULT_REPO or OBSIDIAN_VAULT_TOKEN is not configured; building with an empty dev blog index."
           node scripts/sync-obsidian.mjs --no-sample
