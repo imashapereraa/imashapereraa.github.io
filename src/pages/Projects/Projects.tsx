@@ -101,12 +101,12 @@ function CodingAdventures() {
 
           <SectionDivider />
 
-          <Row>
-            <h5 style={{ marginBottom: '0.85rem' }}>
+          <div>
+            <h5 style={{ marginBottom: '0.75rem' }}>
               <MatchaHighlight>Dev blog</MatchaHighlight>
             </h5>
             <DevBlogList posts={devBlogPosts} />
-          </Row>
+          </div>
         </Col>
       </RowTopMargin>
     </Container>

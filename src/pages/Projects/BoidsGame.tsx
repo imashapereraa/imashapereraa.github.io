@@ -70,11 +70,7 @@ function BoidsGamePage() {
               <h5 style={{ marginBottom: '1rem' }}>
                 <MatchaHighlight>Dev blog</MatchaHighlight>
               </h5>
-              <DevBlogList
-                posts={devLogs}
-                showFilters={false}
-                showProjectBadge={false}
-              />
+              <DevBlogList posts={devLogs} />
             </div>
           )}
         </Col>
