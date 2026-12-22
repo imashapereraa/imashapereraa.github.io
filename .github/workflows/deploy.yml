@@ -50,15 +50,17 @@ jobs:
         with:
           repository: ${{ vars.OBSIDIAN_VAULT_REPO }}
           token: ${{ secrets.OBSIDIAN_VAULT_TOKEN }}
-          path: ${{ runner.temp }}/obsidian-vault
+          path: .obsidian-vault
           fetch-depth: 1
 
       - name: Sync Obsidian notes (from private vault)
         if: steps.vault-config.outputs.configured == 'true'
         env:
-          OBSIDIAN_VAULT_DIR: ${{ runner.temp }}/obsidian-vault
+          OBSIDIAN_VAULT_DIR: .obsidian-vault
           PUBLISH_TAG: ${{ vars.PUBLISH_TAG || 'devblog' }}
-        run: node scripts/sync-obsidian.mjs --strict
+        run: |
+          node scripts/sync-obsidian.mjs --strict
+          rm -rf .obsidian-vault
 
       - name: Sync empty blog index (vault secret not configured yet)
         if: steps.vault-config.outputs.configured != 'true'

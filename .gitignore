@@ -15,6 +15,7 @@ dist-ssr
 # Generated from Obsidian vault at build time
 src/content/generated
 public/blog-assets
+.obsidian-vault
 
 # Editor directories and files
 .vscode/*
