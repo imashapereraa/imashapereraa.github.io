@@ -3,12 +3,7 @@ import Row from 'react-bootstrap/Row';
 import Col from 'react-bootstrap/Col';
 import { Link } from 'react-router-dom';
 import styled from 'styled-components';
-import DevBlogList from '../../components/blog/DevBlogList';
-import { getPostsByProject } from '../../lib/blog';
-
-const MatchaHighlight = styled.mark`
-  background-color: #c0cfb2;
-`;
+import EmbeddedDevLogs from '../../components/blog/EmbeddedDevLogs';
 
 const BackLink = styled(Link)`
   color: #465244;
@@ -26,8 +21,6 @@ const BackLink = styled(Link)`
 `;
 
 function BoidsGamePage() {
-  const devLogs = getPostsByProject('boids');
-
   return (
     <Container fluid>
       <Row style={{ marginTop: '5%', marginBottom: '6%' }}>
@@ -65,14 +58,7 @@ function BoidsGamePage() {
             </p>
           </div>
 
-          {devLogs.length > 0 && (
-            <div style={{ marginTop: '3rem', paddingTop: '1.5rem', borderTop: '1px solid #d9e4cf' }}>
-              <h5 style={{ marginBottom: '1rem' }}>
-                <MatchaHighlight>Dev blog</MatchaHighlight>
-              </h5>
-              <DevBlogList posts={devLogs} />
-            </div>
-          )}
+          <EmbeddedDevLogs project="boids" />
         </Col>
       </Row>
     </Container>
