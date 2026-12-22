@@ -1,0 +1,74 @@
+name: Deploy site with Obsidian dev blog
+
+on:
+  push:
+    branches: [main]
+  repository_dispatch:
+    types: [obsidian-vault-updated]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout site repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Checkout private Obsidian vault
+        if: ${{ vars.OBSIDIAN_VAULT_REPO != '' && secrets.OBSIDIAN_VAULT_TOKEN != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.OBSIDIAN_VAULT_REPO }}
+          token: ${{ secrets.OBSIDIAN_VAULT_TOKEN }}
+          path: ${{ runner.temp }}/obsidian-vault
+          fetch-depth: 1
+
+      - name: Sync Obsidian notes (from private vault)
+        if: ${{ vars.OBSIDIAN_VAULT_REPO != '' && secrets.OBSIDIAN_VAULT_TOKEN != '' }}
+        env:
+          OBSIDIAN_VAULT_DIR: ${{ runner.temp }}/obsidian-vault
+          PUBLISH_TAG: ${{ vars.PUBLISH_TAG || 'devblog' }}
+        run: node scripts/sync-obsidian.mjs --strict
+
+      - name: Sync empty blog index (vault secret not configured yet)
+        if: ${{ vars.OBSIDIAN_VAULT_REPO == '' || secrets.OBSIDIAN_VAULT_TOKEN == '' }}
+        run: |
+          echo "::warning::OBSIDIAN_VAULT_REPO or OBSIDIAN_VAULT_TOKEN is not configured; building with an empty dev blog index."
+          node scripts/sync-obsidian.mjs --no-sample
+
+      - name: Build site
+        run: npm run build:app
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -5,20 +5,27 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "predeploy": "vite build",
+    "sync:notes": "node scripts/sync-obsidian.mjs",
+    "predev": "node scripts/sync-obsidian.mjs",
+    "prebuild": "node scripts/sync-obsidian.mjs",
+    "predeploy": "node scripts/sync-obsidian.mjs && vite build",
     "deploy": "gh-pages -d dist",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:app": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview"
   },
   "dependencies": {
     "bootstrap": "^5.3.3",
     "bootstrap-icons": "^1.11.3",
+    "gray-matter": "^4.0.3",
     "react": "^18.3.1",
     "react-bootstrap": "^2.10.4",
+    "react-markdown": "^10.1.0",
     "react-router-dom": "^6.26.2",
     "react-transition-group": "^4.4.5",
+    "remark-gfm": "^4.0.1",
     "styled-components": "^6.1.13"
   },
   "devDependencies": {

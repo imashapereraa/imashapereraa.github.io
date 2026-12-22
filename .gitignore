@@ -12,6 +12,10 @@ dist
 dist-ssr
 *.local
 
+# Generated from Obsidian vault at build time
+src/content/generated
+public/blog-assets
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
