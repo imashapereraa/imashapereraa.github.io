@@ -75,7 +75,7 @@ function EmbeddedDevLogs({ project }: EmbeddedDevLogsProps) {
   return (
     <Section>
       <h5 style={{ marginBottom: '1.25rem' }}>
-        <MatchaHighlight>Dev blog</MatchaHighlight>
+        <MatchaHighlight>Dev log</MatchaHighlight>
       </h5>
       {posts.map((post) => (
         <Entry key={post.slug}>

@@ -99,14 +99,18 @@ function CodingAdventures() {
             </p>
           </Row>
 
-          <SectionDivider />
+          {devBlogPosts.length > 0 && (
+            <>
+              <SectionDivider />
 
-          <div>
-            <h5 style={{ marginBottom: '0.75rem' }}>
-              <MatchaHighlight>Dev blog</MatchaHighlight>
-            </h5>
-            <DevBlogList posts={devBlogPosts} />
-          </div>
+              <div>
+                <h5 style={{ marginBottom: '0.75rem' }}>
+                  <MatchaHighlight>Dev log</MatchaHighlight>
+                </h5>
+                <DevBlogList posts={devBlogPosts} />
+              </div>
+            </>
+          )}
         </Col>
       </RowTopMargin>
     </Container>

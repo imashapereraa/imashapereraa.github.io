@@ -169,7 +169,7 @@ function BlogPostPage() {
               <div style={{ marginTop: '1.5rem' }}>
                 <PostTitle>Post not found</PostTitle>
                 <p>
-                  This dev blog note doesn&apos;t exist or hasn&apos;t been published yet.
+                  This dev log note doesn&apos;t exist or hasn&apos;t been published yet.
                 </p>
                 <BackLink to="/projects">Browse all coding adventures</BackLink>
               </div>
@@ -203,7 +203,7 @@ function BlogPostPage() {
                   if (related.length === 0) return null;
                   return (
                     <RelatedSection>
-                      <h5>More from the dev blog</h5>
+                      <h5>More from the dev log</h5>
                       <ul>
                         {related.map((item) => (
                           <li key={item.slug}>
