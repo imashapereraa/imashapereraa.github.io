@@ -58,6 +58,7 @@ jobs:
         env:
           OBSIDIAN_VAULT_DIR: .obsidian-vault
           PUBLISH_TAG: ${{ vars.PUBLISH_TAG || 'devblog' }}
+          SUBLOG_TAG: ${{ vars.SUBLOG_TAG || 'sublog' }}
         run: |
           node scripts/sync-obsidian.mjs --strict
           rm -rf .obsidian-vault

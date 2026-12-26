@@ -42,4 +42,6 @@ velocity = (velocity + steering * delta).limit_length(max_speed)
 
 Links to unpublished private notes like [[Private Scratchpad]] automatically render as plain text so private notes never leak broken links.
 
+You can also link to supporting notes tagged `#sublog`, like [[Boids Original Paper|my notes on the original paper]], which publish cleanly at their own `/blog/...` page without cluttering the main Dev log list.
+
 %% This Obsidian comment is stripped during the build and never appears on the site. %%

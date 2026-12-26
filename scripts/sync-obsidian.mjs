@@ -20,6 +20,11 @@ const PUBLISH_TAGS = (process.env.PUBLISH_TAG || 'devblog')
   .map((t) => normalizeTag(t))
   .filter(Boolean);
 
+const SUBLOG_TAGS = (process.env.SUBLOG_TAG || 'sublog')
+  .split(',')
+  .map((t) => normalizeTag(t))
+  .filter(Boolean);
+
 const envVaultDir = process.env.OBSIDIAN_VAULT_DIR?.trim();
 const resolvedVaultDir = envVaultDir
   ? path.resolve(REPO_ROOT, envVaultDir)
@@ -124,9 +129,30 @@ function extractInlineTags(markdown) {
   return [...tags];
 }
 
+function isSublogTag(tag) {
+  const normalized = normalizeTag(tag);
+  if (
+    SUBLOG_TAGS.some(
+      (target) => normalized === target || normalized.startsWith(`${target}/`),
+    )
+  ) {
+    return true;
+  }
+  return PUBLISH_TAGS.some((target) =>
+    SUBLOG_TAGS.some(
+      (sub) => normalized === `${target}/${sub}` || normalized.startsWith(`${target}/${sub}/`),
+    ),
+  );
+}
+
+function hasSublogTag(tags) {
+  return tags.some((tag) => isSublogTag(tag));
+}
+
 function hasPublishTag(tags) {
   return tags.some((tag) => {
     const normalized = normalizeTag(tag);
+    if (isSublogTag(normalized)) return false;
     return PUBLISH_TAGS.some(
       (target) => normalized === target || normalized.startsWith(`${target}/`),
     );
@@ -255,9 +281,19 @@ function resolveVaultAsset(rawTarget, noteDir, vaultDir, assetIndex) {
 }
 
 function resolvePublishedNote(rawTarget, publishedLookup) {
-  const cleaned = rawTarget.trim().replace(/\\/g, '/').replace(/\.md$/i, '');
+  const cleaned = rawTarget
+    .trim()
+    .replace(/^\[\[/, '')
+    .replace(/\]\]$/, '')
+    .split('|')[0]
+    .split('#')[0]
+    .trim()
+    .replace(/\\/g, '/')
+    .replace(/\.md$/i, '');
+  if (!cleaned) return null;
   const lower = cleaned.toLowerCase();
   return (
+    publishedLookup.bySlug.get(lower) ||
     publishedLookup.byRelPath.get(lower) ||
     publishedLookup.byBasename.get(path.basename(lower)) ||
     publishedLookup.byTitle.get(lower) ||
@@ -266,8 +302,15 @@ function resolvePublishedNote(rawTarget, publishedLookup) {
 }
 
 function transformObsidianSyntax(markdown, context) {
-  const { noteDir, vaultDir, assetIndex, publishedLookup, copiedAssets, warnings } =
-    context;
+  const {
+    noteDir,
+    vaultDir,
+    assetIndex,
+    publishedLookup,
+    copiedAssets,
+    warnings,
+    onNoteLink,
+  } = context;
 
   // Replace only outside code blocks/inline code so code snippets remain untouched
   const tokenPattern =
@@ -302,6 +345,7 @@ function transformObsidianSyntax(markdown, context) {
 
         const linkedNote = resolvePublishedNote(target, publishedLookup);
         if (linkedNote) {
+          onNoteLink?.(linkedNote);
           return `[${alias || linkedNote.title}](/blog/${linkedNote.slug})`;
         }
         return alias || target;
@@ -326,6 +370,7 @@ function transformObsidianSyntax(markdown, context) {
 
         const linkedNote = resolvePublishedNote(rawTarget, publishedLookup);
         if (linkedNote) {
+          onNoteLink?.(linkedNote);
           const anchor = rawHeading ? `#${slugify(rawHeading)}` : '';
           const label = alias || rawHeading || linkedNote.title;
           return `[${label}](/blog/${linkedNote.slug}${anchor})`;
@@ -389,7 +434,9 @@ function main() {
   console.log(
     `[sync-obsidian] Scanning ${usingSampleVault ? 'sample vault' : 'vault'}: ${resolvedVaultDir}`,
   );
-  console.log(`[sync-obsidian] Publish tag(s): ${PUBLISH_TAGS.map((t) => `#${t}`).join(', ')}`);
+  console.log(
+    `[sync-obsidian] Publish tag(s): ${PUBLISH_TAGS.map((t) => `#${t}`).join(', ')} | Sub-log tag(s): ${SUBLOG_TAGS.map((t) => `#${t}`).join(', ')}`,
+  );
 
   const allFiles = walkFiles(resolvedVaultDir);
   const mdFiles = allFiles.filter((f) => path.extname(f).toLowerCase() === '.md');
@@ -412,7 +459,10 @@ function main() {
     const inlineTags = extractInlineTags(content);
     const allTagsRaw = [...fmTags, ...inlineTags];
 
-    if (!hasPublishTag(allTagsRaw)) {
+    const isSublog = data.sublog === true || hasSublogTag(allTagsRaw);
+    const isTopLevel = hasPublishTag(allTagsRaw);
+
+    if (!isSublog && !isTopLevel) {
       continue;
     }
 
@@ -458,18 +508,22 @@ function main() {
             : '',
       tags,
       projects: extractFrontmatterProjects(data),
+      isSublog,
+      rawParent: typeof data.parent === 'string' ? data.parent.trim() : '',
       content,
     });
   }
 
-  // Build wikilink lookup strictly from published notes
+  // Build wikilink lookup strictly from published notes (dev logs + sub logs)
   const publishedLookup = {
+    bySlug: new Map(),
     byRelPath: new Map(),
     byBasename: new Map(),
     byTitle: new Map(),
   };
 
   for (const note of published) {
+    publishedLookup.bySlug.set(note.slug.toLowerCase(), note);
     const relNoExt = note.relPath.replace(/\.md$/i, '').toLowerCase();
     publishedLookup.byRelPath.set(relNoExt, note);
     if (!publishedLookup.byBasename.has(note.baseName.toLowerCase())) {
@@ -480,11 +534,12 @@ function main() {
     }
   }
 
-  // Pass 2: transform markdown, copy referenced attachments, write JSON artifacts
+  // Pass 2: transform markdown, copy referenced attachments, track parent links
   resetOutputDirs();
   const copiedAssets = new Map();
   const warnings = [];
-  const index = [];
+  const inferredParents = new Map();
+  const prepared = [];
 
   for (const note of published) {
     const withoutComments = stripObsidianComments(note.content);
@@ -495,6 +550,14 @@ function main() {
       publishedLookup,
       copiedAssets,
       warnings,
+      onNoteLink: (linkedNote) => {
+        if (!note.isSublog && linkedNote.isSublog && !inferredParents.has(linkedNote.slug)) {
+          inferredParents.set(linkedNote.slug, {
+            slug: note.slug,
+            title: note.title,
+          });
+        }
+      },
     });
     const body = stripStandaloneTagLines(
       stripMatchingLeadingH1(transformed, note.title),
@@ -504,6 +567,26 @@ function main() {
     const summary = note.summary || createSummary(body);
     const readingTimeMinutes = estimateReadingTime(body);
 
+    prepared.push({ note, body, summary, readingTimeMinutes });
+  }
+
+  const index = [];
+  for (const { note, body, summary, readingTimeMinutes } of prepared) {
+    let parentSlug;
+    let parentTitle;
+    if (note.isSublog) {
+      const explicitParent = note.rawParent
+        ? resolvePublishedNote(note.rawParent, publishedLookup)
+        : null;
+      if (explicitParent && explicitParent.slug !== note.slug) {
+        parentSlug = explicitParent.slug;
+        parentTitle = explicitParent.title;
+      } else if (inferredParents.has(note.slug)) {
+        parentSlug = inferredParents.get(note.slug).slug;
+        parentTitle = inferredParents.get(note.slug).title;
+      }
+    }
+
     const meta = {
       slug: note.slug,
       title: note.title,
@@ -512,6 +595,8 @@ function main() {
       tags: note.tags,
       projects: note.projects,
       readingTimeMinutes,
+      isSublog: note.isSublog,
+      ...(parentSlug ? { parentSlug, parentTitle } : {}),
     };
 
     index.push(meta);
@@ -534,8 +619,10 @@ function main() {
     'utf8',
   );
 
+  const topLevelCount = index.filter((p) => !p.isSublog).length;
+  const sublogCount = index.length - topLevelCount;
   console.log(
-    `[sync-obsidian] Published ${index.length} post(s) and copied ${copiedAssets.size} asset(s).`,
+    `[sync-obsidian] Published ${topLevelCount} dev log(s), ${sublogCount} sub log(s), and copied ${copiedAssets.size} asset(s).`,
   );
   for (const warning of warnings) {
     console.warn(`[sync-obsidian] WARN: ${warning}`);

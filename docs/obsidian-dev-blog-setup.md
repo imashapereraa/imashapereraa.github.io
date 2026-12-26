@@ -25,6 +25,21 @@ draft: false
 - **GFM extras:** Tables, task lists (`- [x]`), strikethrough, autolinks.
 - **Comments:** `%% Obsidian comments %%` are stripped during build.
 
+## Sub logs (linked supporting notes)
+
+To link a separate Obsidian note from a dev log (for example, notes on a paper) without showing it in the top-level Dev log list on `/projects` or inline on `/boids`:
+
+1. Tag that supporting note with `#sublog` (or `tags: [sublog]`, `tags: [devblog/sublog]`, or `sublog: true` in frontmatter).
+2. Link to it from your dev log using a normal Obsidian wikilink:
+   ```markdown
+   ##### What are boids?
+   See [[Boids Paper Notes|my notes on the original paper]].
+   ```
+3. It publishes at `/blog/boids-paper-notes` with a `← Back to <parent dev log>` link (auto-detected from the dev log that links to it, or set explicitly with `parent: My Dev Log Title` in frontmatter).
+4. Any untagged note stays completely private and renders as plain text if linked.
+
+*(Optional: override the tag with the `SUBLOG_TAG` GitHub Actions variable; defaults to `sublog`.)*
+
 ## Testing locally 
 
 ```bash

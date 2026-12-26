@@ -6,6 +6,9 @@ export interface BlogPostMeta {
   tags: string[];
   projects: string[];
   readingTimeMinutes: number;
+  isSublog?: boolean;
+  parentSlug?: string;
+  parentTitle?: string;
 }
 
 export interface BlogPost extends BlogPostMeta {

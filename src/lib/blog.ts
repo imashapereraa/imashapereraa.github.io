@@ -2,6 +2,7 @@ import postsIndexData from '../content/generated/posts-index.json';
 import type { BlogPost, BlogPostMeta } from '../types/blog';
 
 export const PUBLISH_TAG = 'devblog';
+export const SUBLOG_TAG = 'sublog';
 
 const postModules = import.meta.glob<{ default: BlogPost }>(
   '../content/generated/posts/*.json',
@@ -17,7 +18,13 @@ export function getProjectInfo(projectKey: string) {
 }
 
 export function getAllPosts(): BlogPostMeta[] {
-  return postsIndexData as BlogPostMeta[];
+  return (postsIndexData as BlogPostMeta[]).filter((post) => !post.isSublog);
+}
+
+export function getSublogs(parentSlug: string): BlogPostMeta[] {
+  return (postsIndexData as BlogPostMeta[]).filter(
+    (post) => post.isSublog && post.parentSlug === parentSlug,
+  );
 }
 
 export function getPostsByProject(projectKey: string): BlogPostMeta[] {
@@ -32,7 +39,14 @@ export function getPostsByProject(projectKey: string): BlogPostMeta[] {
 }
 
 export function getDisplayTags(tags: string[]): string[] {
-  return tags.filter((t) => t.toLowerCase() !== PUBLISH_TAG);
+  return tags.filter((t) => {
+    const lower = t.toLowerCase();
+    return (
+      lower !== PUBLISH_TAG &&
+      lower !== SUBLOG_TAG &&
+      lower !== `${PUBLISH_TAG}/${SUBLOG_TAG}`
+    );
+  });
 }
 
 export function getAllFilterTags(posts: BlogPostMeta[]): string[] {

@@ -159,7 +159,13 @@ function BlogPostPage() {
       <PageWrapper>
         <Row>
           <Col md={{ span: 7, offset: 2 }}>
-            <BackLink to="/projects">← Back to coding adventures</BackLink>
+            {post?.isSublog && post.parentSlug ? (
+              <BackLink to={`/blog/${post.parentSlug}`}>
+                ← Back to {post.parentTitle || 'dev log'}
+              </BackLink>
+            ) : (
+              <BackLink to="/projects">← Back to coding adventures</BackLink>
+            )}
 
             {status === 'loading' && (
               <p style={{ marginTop: '1.5rem', color: '#5b6659' }}>Loading note…</p>
